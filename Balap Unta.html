@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game Pengetahuan SKI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Fredoka', sans-serif; overflow: hidden; touch-action: none; user-select: none; }
+        .cloud-anim { animation: floatCloud 25s linear infinite; }
+        @keyframes floatCloud { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+        .camel-bounce { animation: bounce 0.6s infinite alternate; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+        .pop-feedback { animation: popUp 0.4s ease-out forwards; }
+        @keyframes popUp { 
+            0% { opacity: 0; transform: scale(0.5); } 
+            60% { opacity: 1; transform: scale(1.1); } 
+            100% { opacity: 1; transform: scale(1); } 
+        }
+        .camel-img { width: 110px; height: auto; object-fit: contain; }
+    </style>
+</head>
+<body class="bg-sky-200 h-screen w-screen flex flex-col">
+
+    <button id="btn-mute" onclick="toggleMute()" class="fixed top-20 right-4 z-[1000] bg-white/80 p-3 rounded-full shadow-lg border-2 border-sky-500 text-2xl">🔊</button>
+
+    <div id="main-menu" class="fixed inset-0 z-[500] bg-gradient-to-b from-sky-400 to-sky-200 flex flex-col items-center justify-center p-6 text-center">
+        <div class="cloud-anim absolute top-10 left-0 text-white opacity-80 text-7xl">☁️</div>
+        <div class="relative mb-8 text-white">
+            <div class="mb-4 drop-shadow-lg flex justify-center">
+                <img src="asset/untamerah.png" class="w-32 camel-bounce" alt="Unta">
+            </div>
+            <h1 class="text-5xl md:text-6xl font-black uppercase drop-shadow-md">Game Pengetahuan SKI</h1>
+            <p class="font-bold text-xl mt-2 bg-yellow-500/50 px-6 py-1 rounded-full inline-block">Balap Unta</p>
+        </div>
+        <button onclick="initGameSession()" class="bg-white hover:bg-yellow-400 text-yellow-600 hover:text-white font-black py-5 px-16 rounded-2xl text-3xl shadow-[0_10px_0_rgb(202,138,4)] transition-all active:translate-y-2 active:shadow-none">MULAI</button>
+    </div>
+
+    <div id="game-ui" class="hidden h-screen w-screen flex flex-col">
+        <div class="h-16 bg-white/90 shadow-md flex justify-between items-center px-4 z-30">
+            <button onclick="backToMenu()" class="bg-sky-500 hover:bg-sky-600 text-white font-bold py-1 px-4 rounded-lg shadow">🏠 MENU UTAMA</button>
+            <div class="flex items-center gap-2 bg-orange-100 px-4 py-1 rounded-full border-2 border-orange-400">
+                <span class="text-2xl">⏰</span>
+                <span id="timer-display" class="text-2xl font-black text-orange-600">60</span>
+            </div>
+        </div>
+
+        <div id="arena" class="relative w-full h-[35vh] overflow-hidden border-b-8 border-green-600" 
+             style="background: url('asset/bg.png') no-repeat center bottom; background-size: cover;">
+            <div class="absolute right-8 top-0 bottom-0 w-4 border-l-4 border-dashed border-white bg-black/10"></div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 z-20">
+                <span class="bg-red-600 text-white text-xs font-bold px-1 py-4 rounded shadow-lg">FINISH</span>
+            </div>
+            <div id="camel-red" class="absolute left-4 top-[15%] transition-all duration-700 z-10">
+                <img src="asset/untamerah.png" class="camel-img camel-bounce" alt="Unta Merah">
+            </div>
+            <div id="camel-blue" class="absolute left-4 top-[50%] transition-all duration-700 z-10">
+                <img src="asset/untabiru.png" class="camel-img camel-bounce" style="animation-delay: 0.3s;" alt="Unta Biru">
+            </div>
+        </div>
+
+        <div id="controls-container" class="flex-1 flex flex-col md:flex-row w-full overflow-hidden">
+            <div class="flex-1 bg-red-50 border-r-2 border-gray-300 relative p-4 flex flex-col">
+                <div id="feedback-red" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm rounded-lg">
+                    <h2 class="text-4xl font-black pop-feedback"></h2>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow flex-grow flex items-center justify-center text-center mb-4 border-l-4 border-red-500">
+                    <p id="q-text-red" class="text-gray-800 font-semibold text-lg">...</p>
+                </div>
+                <div id="opts-red" class="grid grid-cols-2 gap-3 h-2/5"></div>
+            </div>
+
+            <div class="flex-1 bg-blue-50 relative p-4 flex flex-col">
+                <div id="feedback-blue" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm rounded-lg">
+                    <h2 class="text-4xl font-black pop-feedback"></h2>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow flex-grow flex items-center justify-center text-center mb-4 border-l-4 border-blue-500">
+                    <p id="q-text-blue" class="text-gray-800 font-semibold text-lg">...</p>
+                </div>
+                <div id="opts-blue" class="grid grid-cols-2 gap-3 h-2/5"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-modal" class="hidden fixed inset-0 bg-black/80 z-[600] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 text-center border-4 border-yellow-400 w-full max-w-md shadow-2xl">
+            <h1 id="modal-title" class="text-3xl font-black text-gray-800 mb-6 uppercase">GAME SELESAI</h1>
+            <div class="mb-6 bg-gray-100 p-4 rounded-xl border-2 border-gray-200 flex justify-around">
+                <div class="text-red-600 font-bold"><span class="text-sm">MERAH</span><div id="score-final-red" class="text-4xl">0</div></div>
+                <div class="text-blue-600 font-bold"><span class="text-sm">BIRU</span><div id="score-final-blue" class="text-4xl">0</div></div>
+            </div>
+            <button onclick="startGame()" class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-4 rounded-full text-xl mb-3 shadow-lg">MAIN LAGI 🔄</button>
+            <button onclick="backToMenu()" class="w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-full">MENU UTAMA</button>
+        </div>
+    </div>
+
+    <script>
+        const qRed = [
+            { q: "Hewan yang berfungsi sebagai kendaraan utama bangsa Arab adalah ....", opts: ["Ayam", "Domba", "Sapi", "Unta"], a: 3 },
+            { q: "Banyaknya hewan ternak yang dimiliki seseorang menunjukkan seberapa ....", opts: ["Rajin ia bekerja", "besar rumahnya", "Kaya orang tersebut", "Pandai ia berdagang"], a: 2 },
+            { q: "Wilayah Jazirah Arab yang dikenal subur terdapat di ….", opts: ["Basrah", "Kufah", "Makkah", "Taif"], a: 3 },
+            { q: "Serabut pada dahan pohon kurma biasa digunakan masyarakat Arab sebagai …. ", opts: ["Tali Tambang", "Atap Rumah", "Bahan Makanan", "Bahan Bakar"], a: 0 },
+            { q: "Suku Quraisy biasa mengadakan perjalanan dagang pada musim dingin menuju Negeri …", opts: ["Yaman", "Habasyah", "Persia", "Syam"], a: 0 }
+        ];
+
+        const qBlue = [
+            { q: "Jika rumput di suatu tempat sudah habis, suku Badui akan ....", opts: ["menjual hewan ternak", "berganti mata pencarian", "pergi mencari tempat lain", "menggali sumur"], a: 2 },
+            { q: "Daun pohon kurma biasa digunakan masyarakat Arab sebagai ....", opts: ["tali tambang", "atap rumah", "bahan makanan", "bahan bakar"], a: 1 },
+            { q: "Kegiatan ekonomi yang menjadi andalan di Jazirah Arab ialah ....", opts: ["peternakan", "perdagangan", "pertanian", "perindustrian"], a: 1 },
+            { q: "Nama pasar kuno paling terkenal di Jazirah Arab ialah ....", opts: ["Ukaz", "Sana'a", "Majnah", "Zil Majad"], a: 0 },
+            { q: "Suku Quraisy biasa mengadakan perjalanan dagang pada musim panas menuju Negeri …", opts: ["Yaman", "Habasyah", "Persia", "Syam"], a: 3 }
+        ];
+
+        let audioCtx, mainGain, isMuted = false;
+        let state = { active: false, timer: 60, interval: null, red: {s:0, i:0}, blue: {s:0, i:0}, timeouts: [] };
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            mainGain = audioCtx.createGain();
+            mainGain.connect(audioCtx.destination);
+            startBacksound();
+        }
+
+        function startBacksound() {
+            const notes = [293, 311, 369, 392];
+            let step = 0;
+            setInterval(() => {
+                if (isMuted || !state.active) return;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(notes[step % 4] / 2, audioCtx.currentTime);
+                g.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+                osc.connect(g).connect(mainGain);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.8);
+                step++;
+            }, 800);
+        }
+
+        function playSound(type) {
+            if (!audioCtx || isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.connect(g).connect(mainGain);
+            if (type === 'correct') {
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'fanfare') {
+                const notes = [523, 659, 783, 1046];
+                notes.forEach((f, i) => {
+                    const o = audioCtx.createOscillator();
+                    const ga = audioCtx.createGain();
+                    o.frequency.setValueAtTime(f, audioCtx.currentTime + (i * 0.1));
+                    ga.gain.setValueAtTime(0.1, audioCtx.currentTime + (i * 0.1));
+                    ga.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (i * 0.1) + 0.4);
+                    o.connect(ga).connect(mainGain);
+                    o.start(audioCtx.currentTime + (i * 0.1));
+                    o.stop(audioCtx.currentTime + (i * 0.1) + 0.4);
+                });
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('btn-mute').innerText = isMuted ? '❌' : '🔊';
+            mainGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+        }
+
+        function initGameSession() {
+            initAudio();
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            startGame();
+        }
+
+        function backToMenu() {
+            clearInterval(state.interval);
+            state.active = false;
+            document.getElementById('game-ui').classList.add('hidden');
+            document.getElementById('game-modal').classList.add('hidden');
+            document.getElementById('main-menu').classList.remove('hidden');
+        }
+
+        function startGame() {
+            clearInterval(state.interval);
+            state.timeouts.forEach(clearTimeout);
+            state = { active: true, timer: 60, interval: null, red: {s:0, i:0}, blue: {s:0, i:0}, timeouts: [] };
+            document.getElementById('game-modal').classList.add('hidden');
+            document.getElementById('arena').style.filter = "none";
+            document.getElementById('controls-container').style.filter = "none";
+            document.querySelectorAll('[id^="feedback-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById('camel-red').style.left = '1rem';
+            document.getElementById('camel-blue').style.left = '1rem';
+            render('red'); render('blue');
+            state.interval = setInterval(() => {
+                state.timer--;
+                document.getElementById('timer-display').innerText = state.timer;
+                if(state.timer <= 0) endGame("WAKTU HABIS!");
+            }, 1000);
+        }
+
+        function render(team) {
+            if(!state.active) return;
+            const data = team === 'red' ? qRed : qBlue;
+            const cur = data[state[team].i % data.length];
+            document.getElementById(`q-text-${team}`).innerText = cur.q;
+            const box = document.getElementById(`opts-${team}`);
+            box.innerHTML = '';
+            cur.opts.forEach((o, i) => {
+                const b = document.createElement('button');
+                b.className = "bg-white border-2 border-gray-200 rounded-xl font-bold p-2 shadow active:scale-95 text-xs md:text-sm transition-colors hover:border-sky-400";
+                b.innerText = o;
+                b.onclick = () => check(team, i, cur.a);
+                box.appendChild(b);
+            });
+        }
+
+        function check(team, sel, cor) {
+            if(!state.active) return;
+            const feed = document.getElementById(`feedback-${team}`);
+            const txt = feed.querySelector('h2');
+            feed.classList.remove('hidden');
+            if(sel === cor) {
+                playSound('correct');
+                state[team].s++;
+                txt.innerText = "BENAR! 👍";
+                txt.className = "text-4xl font-black text-green-600 pop-feedback";
+                const p = Math.min((state[team].s / 5) * 85, 85);
+                document.getElementById(`camel-${team}`).style.left = `calc(1rem + ${p}%)`;
+                if(state[team].s >= 5) {
+                    // LOGIKA BARU: RED -> MERAH, BLUE -> BIRU
+                    const namaTimIndonesia = team === 'red' ? 'MERAH' : 'BIRU';
+                    state.timeouts.push(setTimeout(() => endGame(`TIM ${namaTimIndonesia} MENANG!`), 500));
+                } else {
+                    state.timeouts.push(setTimeout(() => { feed.classList.add('hidden'); state[team].i++; render(team); }, 600));
+                }
+            } else {
+                playSound('wrong');
+                txt.innerText = "SALAH! ❌";
+                txt.className = "text-4xl font-black text-red-600 pop-feedback";
+                state.timeouts.push(setTimeout(() => { feed.classList.add('hidden'); state[team].i++; render(team); }, 800));
+            }
+        }
+
+        function endGame(msg) {
+            state.active = false;
+            clearInterval(state.interval);
+            playSound('fanfare');
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ef4444', '#3b82f6', '#fbbf24', '#22c55e']
+            });
+            document.getElementById('arena').style.filter = "blur(3px)";
+            document.getElementById('controls-container').style.filter = "blur(3px)";
+            document.getElementById('modal-title').innerText = msg;
+            document.getElementById('score-final-red').innerText = state.red.s;
+            document.getElementById('score-final-blue').innerText = state.blue.s;
+            document.getElementById('game-modal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
